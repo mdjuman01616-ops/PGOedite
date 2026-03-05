@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PGOedit - Smart HTML Editor</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:ital,wght@1,400;1,500&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d1117; height: 100vh; display: flex; flex-direction: column; color: #c9d1d9; font-family: 'Segoe UI', sans-serif; overflow: hidden; }
+
+        /* হেডার */
+        header { 
+            background: #161b22; padding: 10px 15px; display: flex; 
+            justify-content: space-between; align-items: center; 
+            border-bottom: 2px solid #00ffcc; z-index: 200; 
+        }
+        .logo { font-size: 18px; font-weight: 900; color: #00ffcc; letter-spacing: 1.5px; }
+        .btn { background: #238636; color: white; border: none; padding: 6px 14px; border-radius: 6px; font-size: 11px; cursor: pointer; font-weight: bold; }
+
+        /* বিশাল ট্যাগ লাইব্রেরি সাইডবার */
+        .sidebar { 
+            position: fixed; left: -320px; top: 0; width: 310px; height: 100%; 
+            background: #0d1117; z-index: 300; transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+            border-right: 1px solid #30363d; overflow-y: auto; padding: 70px 15px 20px; 
+        }
+        .sidebar.active { left: 0; }
+        .category { color: #58a6ff; font-size: 11px; margin: 15px 0 8px; font-weight: bold; text-transform: uppercase; border-bottom: 1px solid #21262d; }
+        
+        .tag-box { background: #161b22; padding: 10px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #30363d; cursor: pointer; }
+        .tag-name { color: #79c0ff; font-family: 'Fira Code', monospace; font-weight: bold; font-size: 13px; }
+        .tag-info { color: #8b949e; font-size: 10px; display: block; margin-top: 3px; line-height: 1.4; }
+
+        /* মেইন লেআউট */
+        .container { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .editor-section { flex: 1.2; display: flex; background: #0d1117; position: relative; border-bottom: 2px solid #30363d; }
+        .line-numbers { width: 35px; background: #0d1114; color: #484f58; font-family: 'Fira Code', monospace; font-size: 12px; text-align: right; padding: 15px 5px; line-height: 1.6; border-right: 1px solid #21262d; }
+        textarea { flex: 1; background: transparent; color: #d2a8ff; border: none; padding: 15px; font-family: 'Fira Code', monospace; font-style: italic; font-size: 14px; outline: none; resize: none; line-height: 1.6; }
+
+        .preview-section { flex: 0.8; background: #fff; }
+        iframe { width: 100%; height: 100%; border: none; }
+
+        .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 250; }
+        .overlay.active { display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar" id="sidebar">
+        <h3 style="color:#fff; margin-bottom: 15px;">HTML Full Tags</h3>
+        
+        <div class="category">কাঠামো (Structure)</div>
+        <div class="tag-box" onclick="addTag('<!DOCTYPE html>\n<html>\n', '\n</html>')"><span class="tag-name">&lt;html&gt;</span><span class="tag-info">পুরো ওয়েবসাইটের মেইন কন্টেইনার।</span></div>
+        <div class="tag-box" onclick="addTag('<head>\n', '\n</head>')"><span class="tag-name">&lt;head&gt;</span><span class="tag-info">টাইটেল এবং মেটা ডাটা রাখার জায়গা।</span></div>
+        <div class="tag-box" onclick="addTag('<body>\n', '\n</body>')"><span class="tag-name">&lt;body&gt;</span><span class="tag-info">ওয়েবসাইটের সব দৃশ্যমান কন্টেন্ট এখানে থাকে।</span></div>
+        
+        <div class="category">টেক্সট (Text & Content)</div>
+        <div class="tag-box" onclick="addTag('<h1>', '</h1>')"><span class="tag-name">&lt;h1&gt; to &lt;h6&gt;</span><span class="tag-info">সবচেয়ে বড় থেকে ছোট হেডিং বা শিরোনাম।</span></div>
+        <div class="tag-box" onclick="addTag('<p>', '</p>')"><span class="tag-name">&lt;p&gt;</span><span class="tag-info">প্যারাগ্রাফ বা সাধারণ লিখার জন্য।</span></div>
+        <div class="tag-box" onclick="addTag('<b>', '</b>')"><span class="tag-name">&lt;b&gt; / &lt;strong&gt;</span><span class="tag-info">লেখাকে মোটা (Bold) করার জন্য।</span></div>
+        <div class="tag-box" onclick="addTag('<i>', '</i>')"><span class="tag-name">&lt;i&gt; / &lt;em&gt;</span><span class="tag-info">লেখাকে বাঁকা (Italic) করার জন্য।</span></div>
+        <div class="tag-box" onclick="addTag('<br>', '')"><span class="tag-name">&lt;br&gt;</span><span class="tag-info">পরের লাইনে যাওয়ার জন্য (ব্রেক)।</span></div>
+        <div class="tag-box" onclick="addTag('<hr>', '')"><span class="tag-name">&lt;hr&gt;</span><span class="tag-info">আড়াআড়ি দাগ (Horizontal Line) দেওয়ার জন্য।</span></div>
+
+        <div class="category">মিডিয়া ও লিঙ্ক (Media)</div>
+        <div class="tag-box" onclick="addTag('<a href=\'#\'>', '</a>')"><span class="tag-name">&lt;a&gt;</span><span class="tag-info">লিঙ্ক বা অন্য পেজে যাওয়ার বাটন।</span></div>
+        <div class="tag-box" onclick="addTag('<img src=\'\' alt=\'\'>', '')"><span class="tag-name">&lt;img&gt;</span><span class="tag-info">ছবি প্রদর্শনের জন্য।</span></div>
+        <div class="tag-box" onclick="addTag('<video controls>\n <source src=\'\' type=\'video/mp4\'>\n</video>', '')"><span class="tag-name">&lt;video&gt;</span><span class="tag-info">ভিডিও প্লেয়ার যোগ করার জন্য।</span></div>
+
+        <div class="category">লেআউট ও ফর্ম (Forms)</div>
+        <div class="tag-box" onclick="addTag('<div>', '</div>')"><span class="tag-name">&lt;div&gt;</span><span class="tag-info">ব্লক বা আলাদা সেকশন তৈরির কন্টেইনার।</span></div>
+        <div class="tag-box" onclick="addTag('<input type=\'text\' placeholder=\'Enter...\'>', '')"><span class="tag-name">&lt;input&gt;</span><span class="tag-info">ইউজার থেকে লিখা নেওয়ার বক্স।</span></div>
+        <div class="tag-box" onclick="addTag('<button>', '</button>')"><span class="tag-name">&lt;button&gt;</span><span class="tag-info">ক্লিক করার বাটন।</span></div>
+
+        <div style="color:#f85149; font-size: 11px; margin-top: 30px; cursor: pointer;" onclick="clearEditor()">[ CLEAR ALL CODE ]</div>
+    </div>
+
+    <div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+
+    <header>
+        <button class="btn" style="background:#30363d;" onclick="toggleMenu()">☰ TAGS</button>
+        <div class="logo">PGOedit</div>
+        <button class="btn" onclick="exportFile()">EXPORT</button>
+    </header>
+
+    <div class="container">
+        <div class="editor-section">
+            <div id="line-nums" class="line-numbers">1</div>
+            <textarea id="editor" spellcheck="false" oninput="runUpdate(event)" onscroll="syncScroll()" placeholder="এখানে কোড লিখুন..."></textarea>
+        </div>
+        <div class="preview-section">
+            <iframe id="preview"></iframe>
+        </div>
+    </div>
+
+    <script>
+        const editor = document.getElementById('editor');
+        const lineNums = document.getElementById('line-nums');
+        const preview = document.getElementById('preview');
+
+        function runUpdate(e) {
+            // ১. লাইন নম্বর
+            const lines = editor.value.split('\n').length;
+            lineNums.innerHTML = Array.from({length: lines}, (_, i) => i + 1).join('<br>');
+            
+            // ২. স্মার্ট অটো-ক্লোজিং (আপনার রিকোয়েস্ট অনুযায়ী)
+            if (e.inputType !== "deleteContentBackward") {
+                const pos = editor.selectionStart;
+                const val = editor.value;
+                if (val[pos-1] === '>') {
+                    const match = val.substring(0, pos).match(/<([^\s>]+)[^>]*>$/);
+                    if (match) {
+                        const tag = match[1];
+                        const selfClosing = ['br','img','hr','input','link','meta','!doctype'];
+                        if (!selfClosing.includes(tag.toLowerCase()) && !tag.startsWith('/')) {
+                            const after = val.substring(pos);
+                            if (!after.trim().startsWith(`</${tag}>`)) {
+                                editor.value = val.substring(0, pos) + `</${tag}>` + val.substring(pos);
+                                editor.setSelectionRange(pos, pos);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ৩. রেজাল্ট রান
+            const doc = preview.contentWindow.document;
+            doc.open(); doc.write(editor.value); doc.close();
+            localStorage.setItem('pgo_edit_code', editor.value);
+        }
+
+        function syncScroll() { lineNums.scrollTop = editor.scrollTop; }
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); document.getElementById('overlay').classList.toggle('active'); }
+        
+        function addTag(open, close) {
+            const start = editor.selectionStart;
+            editor.value = editor.value.substring(0, start) + open + close + editor.value.substring(start);
+            editor.focus();
+            editor.setSelectionRange(start + open.length, start + open.length);
+            runUpdate({inputType: "insert"});
+            toggleMenu();
+        }
+
+        function clearEditor() { if(confirm("সব কোড মুছে ফেলবেন?")) { editor.value = ""; runUpdate({inputType: "del"}); toggleMenu(); } }
+        
+        function exportFile() {
+            const blob = new Blob([editor.value], {type:"text/html"});
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "index.html"; a.click();
+        }
+
+        window.onload = () => {
+            editor.value = localStorage.getItem('pgo_edit_code') || "\n<h1>Welcome!</h1>";
+            runUpdate({inputType: "init"});
+        };
+    </script>
+</body>
+</html>
